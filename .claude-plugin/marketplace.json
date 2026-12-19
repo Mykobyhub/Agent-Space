@@ -1,0 +1,15 @@
+{
+  "name": "hippro-office",
+  "description": "AI Agent Office: pushes Claude Code hook events (role/status/timestamps only - never prompt, tool-argument, or output text) to your AI Agent Office relay.",
+  "owner": {
+    "name": "HipproSys",
+    "url": "https://space.hipprosys.com"
+  },
+  "plugins": [
+    {
+      "name": "hippro-office",
+      "source": ".",
+      "description": "Pushes Claude Code hook events (role/status/timestamps only) to your AI Agent Office relay so your dashboard reflects real agent activity."
+    }
+  ]
+}

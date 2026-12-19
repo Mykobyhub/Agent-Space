@@ -1,0 +1,25 @@
+{
+  "name": "hippro-office",
+  "displayName": "AI Agent Office",
+  "version": "1.0.0",
+  "description": "Pushes Claude Code hook events (role/status/timestamps only - never prompt, tool-argument, or output text) to your AI Agent Office relay so your dashboard reflects real agent activity.",
+  "author": { "name": "HipproSys" },
+  "homepage": "https://space.hipprosys.com",
+  "license": "MIT",
+  "keywords": ["observability", "dashboard", "hooks"],
+  "userConfig": {
+    "write_key": {
+      "type": "string",
+      "title": "AI Agent Office write-key",
+      "description": "The write-key for your office, issued from /manage on your relay. Claude Code masks this input and stores it in its own credential store - it is never written to settings.json or to this plugin's files.",
+      "sensitive": true,
+      "required": true
+    },
+    "relay_url": {
+      "type": "string",
+      "title": "Relay URL",
+      "description": "Your AI Agent Office relay's base URL (shown on /manage next to your write-key), e.g. https://space.hipprosys.com. There is no default on purpose - the hook never guesses which relay to talk to.",
+      "required": true
+    }
+  }
+}
