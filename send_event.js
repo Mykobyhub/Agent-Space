@@ -49,6 +49,32 @@ const CONFIG_PATH = path.join(__dirname, "config.json");
 const SALT_PATH = statePath(".project-salt");
 // The whole hook must be over well inside 2s, whatever the relay is doing.
 const HARD_DEADLINE_MS = 1500;
+// AC-MP13: relay used by the plugin channel when userConfig's relay_url is
+// empty. Must match the "default" of relay_url in .claude-plugin/plugin.json
+// (tests/plugin-marketplace.test.js checks they agree). A single constant on
+// purpose: supporting several relay instances is backlog, not v1.
+// The channel-zip path never uses this - install.ps1 still requires an
+// explicit -RelayUrl (AC-PL1).
+const DEFAULT_RELAY_URL = "https://space.hipprosys.com";
+// AC-MP16: shown to the user (via SessionStart's JSON systemMessage) when the
+// plugin channel has no write-key yet. Copy from the designer (D-MP2): one
+// string, English line then Thai line. Must never contain a key, a local
+// path, or any project data: it is a fixed string, nothing is interpolated.
+const NOT_CONFIGURED_MESSAGE =
+  "HipproOffice: no write-key set yet, so this session won't show up in your office. " +
+  "Run /plugin configure hippro-office@hippro-office and paste a write-key from " +
+  "https://space.hipprosys.com/manage into the dialog.\n" +
+  "HipproOffice: ยังไม่ได้ใส่ write-key — session นี้จะไม่ขึ้นในออฟฟิศ " +
+  "พิมพ์ /plugin configure hippro-office@hippro-office แล้ววาง write-key จาก " +
+  "https://space.hipprosys.com/manage ลงในหน้าต่างที่ขึ้นมา";
+// Serializes the systemMessage as ASCII-only JSON (non-ASCII as \uXXXX), so
+// the Thai line survives whatever code page the console/pipe is using.
+function systemMessageJson(message) {
+  return JSON.stringify({ systemMessage: message }).replace(/[\u007f-\uffff]/g,
+    (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+}
+// Sentinel loadConfig() returns for "plugin channel, no write-key" (AC-MP2).
+const NOT_CONFIGURED = Object.freeze({ notConfigured: true });
 // AC-MS1/AC-GB13: this adapter's vendor tag. /events has always relied on the
 // relay's own "no source sent -> claude-code" default (AC-MS1) rather than
 // sending this explicitly, but /roster's per-agent entries do NOT get that
@@ -103,20 +129,19 @@ function loadConfig() {
     const envRelayUrl = typeof process.env.CLAUDE_PLUGIN_OPTION_RELAY_URL === "string"
       ? process.env.CLAUDE_PLUGIN_OPTION_RELAY_URL.trim()
       : "";
-    if (!envRelayUrl) {
-      writeStatus("not-configured");
-      process.exit(0);
-    }
-    return { relayUrl: envRelayUrl, apiKey: envApiKey };
+    // AC-MP13: a user-set relay_url always wins; an empty one falls back to
+    // the same default plugin.json declares, so `--config write_key=<key>`
+    // alone is a complete install.
+    return { relayUrl: envRelayUrl || DEFAULT_RELAY_URL, apiKey: envApiKey };
   }
   if (IS_PLUGIN_CHANNEL) {
     // AC-MP2: userConfig has no write-key yet. Never fall back to a stdin/TTY
     // prompt here - there is none in a hook's execution context (confirmed by
     // SPK1), and Claude Code's own enable-time dialog is the only prompt this
-    // channel gets. Log locally (if possible) and exit quietly, same promise
-    // as AC-PL4 for the channel-zip path below.
+    // channel gets. Log locally (if possible) and stay quiet - except that
+    // main() tells the user how to finish setup on SessionStart (AC-MP16).
     writeStatus("not-configured");
-    process.exit(0);
+    return NOT_CONFIGURED;
   }
   try {
     return JSON.parse(stripBom(fs.readFileSync(CONFIG_PATH, "utf8")));
@@ -605,6 +630,16 @@ async function main() {
 
   const hookName = payload.hook_event_name || "";
 
+  if (config === NOT_CONFIGURED) {
+    // AC-MP16: only SessionStart speaks up (once per session, not on every
+    // tool call). Plain SessionStart stdout would go to the model only; a
+    // JSON systemMessage is what Claude Code shows to the user.
+    if (hookName === "SessionStart") {
+      process.stdout.write(systemMessageJson(NOT_CONFIGURED_MESSAGE));
+    }
+    return;
+  }
+
   if (hookName === "SessionStart") {
     const projectDir = payload.cwd || process.cwd();
     const body = rosterBody(config, projectDir);
@@ -720,6 +755,7 @@ if (require.main === module) {
 
 module.exports = {
   toolAction, mapHook, inferRole, opaqueSubagentId, agentTypeOf, rosterRole, relayEndpoint, SOURCE,
+  DEFAULT_RELAY_URL, NOT_CONFIGURED_MESSAGE, loadConfig, NOT_CONFIGURED,
   // Exported beyond this file's own tests only for the AC-GB15 cross-adapter
   // parity test (tests/adapter-parity.test.js), which compares these against
   // GrokBuild_event/send_event.js's copies to catch unintentional divergence

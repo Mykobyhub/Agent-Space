@@ -18,8 +18,9 @@
     "relay_url": {
       "type": "string",
       "title": "Relay URL",
-      "description": "Your AI Agent Office relay's base URL (shown on /manage next to your write-key), e.g. https://space.hipprosys.com. There is no default on purpose - the hook never guesses which relay to talk to.",
-      "required": true
+      "description": "Your AI Agent Office relay's base URL. Defaults to the public relay at https://space.hipprosys.com - leave it as-is unless you run your own relay, in which case enter that relay's base URL (shown on its /manage page).",
+      "default": "https://space.hipprosys.com",
+      "required": false
     }
   }
 }

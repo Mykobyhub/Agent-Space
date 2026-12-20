@@ -27,21 +27,61 @@ salted hash of the project path (`project_id`), not the path. See `send_event.js
 full mapping logic if you want to verify this yourself; it is a single, readable file with
 no obfuscation.
 
+## Prerequisites
+
+- **Node.js on your `PATH`** (check with `node -v` in a terminal). The hook runs as
+  `node send_event.js`; without Node.js the hook cannot run, so no events reach the dashboard.
+- Platform status: the `install.ps1` / zip path uses PowerShell and is **Windows only**. The
+  marketplace channel has not been verified on macOS or Linux yet, and is not live until its
+  final interactive check passes.
+
 ## Install
 
-### Option 1 — self-hosted marketplace (recommended)
+### Option 1 — marketplace (recommended)
 
-If your AI Agent Office instance publishes a marketplace, add it and install from there:
+The easiest way: generate a write-key on `/manage` (see "Getting a write-key" below) and use
+its **copy install command** button. It gives you one line like this, which works as-is in
+Windows PowerShell 5.1, PowerShell 7, bash and zsh:
 
 ```
-/plugin marketplace add <your-relay-host>
-/plugin install hippro-office
+claude plugin marketplace add Mykobyhub/Agent-Space ; claude plugin install hippro-office@hippro-office --config write_key=<your-write-key>
 ```
 
-When Claude Code prompts you to configure the plugin, fill in `write_key` and `relay_url`
-(see "Getting a write-key" below). Claude Code stores `write_key` in its own credential
-store — it is never written into this plugin's files or into your project's
-`.claude/settings.json`.
+Paste it into a terminal (Windows: PowerShell; macOS/Linux: Terminal) and press Enter, then
+start a new Claude Code session. That's all — `relay_url` defaults to the public relay
+(`https://space.hipprosys.com`), so the write-key is the only thing you provide. Claude Code
+stores `write_key` in its own credential store — never in this plugin's files or your
+project's `.claude/settings.json`.
+
+> **Heads-up:** a command containing your write-key is saved in your terminal's command
+> history (e.g. PowerShell's PSReadLine history, `~/.bash_history`, `~/.zsh_history`). A
+> write-key can only send status events — it cannot read anything — and you can revoke it
+> any time on `/manage`. On a shared machine, use one of the options below instead, or
+> revoke the key when you stop using that machine.
+
+**Without the key in your command history** — either:
+
+- inside a Claude Code session: `/plugin marketplace add Mykobyhub/Agent-Space`, then
+  `/plugin install hippro-office@hippro-office`, and paste the write-key into the (masked)
+  `write_key` field — it is the only field asked for; or
+- install without `--config`, then run
+  `claude plugin configure hippro-office@hippro-office --values-stdin` (Claude Code v2.1.285 or
+  later) and type the key into the waiting terminal, so it never appears on the command line.
+  See `claude plugin configure --help` for the exact input format.
+
+Never paste your write-key into the Claude Code chat itself — this plugin has no command
+that takes the key as an argument, by design.
+
+**Running your own relay?** Set `relay_url` to your relay's base URL as well (e.g. add
+`--config relay_url=https://your-relay.example.com`, or change it via
+`/plugin configure hippro-office@hippro-office`). A value you set always wins over the default.
+
+**Not configured yet?** If the plugin is installed without a write-key, it sends nothing and
+shows a short note at the start of each session telling you how to finish setup.
+
+**Changing the key** (e.g. after regenerating it on `/manage`): run
+`/plugin configure hippro-office@hippro-office` in a Claude Code session and paste the new
+key into the masked field, or use `claude plugin configure ... --values-stdin` as above.
 
 ### Option 2 — manual install (`install.ps1`)
 
